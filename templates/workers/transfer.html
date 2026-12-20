@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Transfer workers - Venik{% endblock %}
+{% block page_title %}Transfer workers{% endblock %}
+
+{% block content %}
+  <div class="toolbar">
+    <p class="muted">Move workers from one project to another. Skills and capacity stay with the person.</p>
+    <a class="btn" href="{% url 'worker_list' %}{% if source_project %}?project={{ source_project.id }}{% endif %}">Cancel</a>
+  </div>
+
+  <div class="panel">
+    <form method="get" class="filter-row">
+      <label for="from">From project</label>
+      <select id="from" name="from" onchange="this.form.submit()">
+        <option value="">Select project</option>
+        {% for project in projects %}
+          <option value="{{ project.id }}" {% if source_project and source_project.id == project.id %}selected{% endif %}>
+            {{ project.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+    {% if errors.source_project_id %}<div class="form-error">{{ errors.source_project_id }}</div>{% endif %}
+  </div>
+
+  {% if source_project %}
+    <div class="panel">
+      <form method="post" class="form">
+        {% csrf_token %}
+        <input type="hidden" name="source_project_id" value="{{ source_project.id }}">
+
+        <div class="form-field">
+          <label>Workers in {{ source_project.name }}</label>
+          {% if workers %}
+            <div class="transfer-list">
+              {% for worker in workers %}
+                <label class="transfer-item">
+                  <input type="checkbox" name="worker_ids" value="{{ worker.id }}" {% if worker.id in selected_worker_ids %}checked{% endif %}>
+                  <span class="transfer-item-body">
+                    <span class="transfer-item-name">{{ worker.name }}</span>
+                    <span class="transfer-item-meta">
+                      {% if worker.skills %}{{ worker.skills|join:", " }}{% else %}no skills{% endif %}
+                      · {{ worker.capacity_hours }} h
+                    </span>
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state">
+              <p>No workers in this project.</p>
+              <p class="muted">Choose another project or add workers first.</p>
+            </div>
+          {% endif %}
+          {% if errors.worker_ids %}<div class="form-error">{{ errors.worker_ids }}</div>{% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="target_project_id">To project</label>
+          <select id="target_project_id" name="target_project_id" required>
+            <option value="">Select project</option>
+            {% for project in projects %}
+              {% if project.id != source_project.id %}
+                <option value="{{ project.id }}" {% if form_data.target_project_id == project.id|stringformat:"s" %}selected{% endif %}>
+                  {{ project.name }}
+                </option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          {% if errors.target_project_id %}<div class="form-error">{{ errors.target_project_id }}</div>{% endif %}
+        </div>
+
+        <p class="field-hint">Assignments in the old project are removed. Run allocation again in the new project.</p>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" {% if not workers %}disabled{% endif %}>Transfer selected</button>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+{% endblock %}

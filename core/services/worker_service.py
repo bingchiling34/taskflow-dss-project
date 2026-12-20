@@ -1,12 +1,14 @@
 from decimal import Decimal, InvalidOperation
 
 from core.repositories import ProjectRepository, WorkerRepository
+from core.repositories.assignment_repository import AssignmentRepository
 
 
 class WorkerService:
     def __init__(self):
         self.workers = WorkerRepository()
         self.projects = ProjectRepository()
+        self.assignments = AssignmentRepository()
 
     def list_workers(self, project_id=None):
         if project_id:
@@ -32,6 +34,7 @@ class WorkerService:
         clean = self._clean_fields(project_id, name, skills_text, capacity_hours)
         if clean["errors"]:
             return None, clean["errors"]
+        old_project_id = worker.project_id
         updated = self.workers.update(
             worker,
             clean["project"],
@@ -39,7 +42,70 @@ class WorkerService:
             clean["skills"],
             clean["capacity_hours"],
         )
+        if old_project_id != updated.project_id:
+            self.assignments.delete_for_worker_in_project(
+                updated.id,
+                old_project_id,
+            )
         return updated, {}
+
+    def transfer_workers(self, source_project_id, target_project_id, worker_ids):
+        errors = {}
+        source = None
+        target = None
+
+        if not source_project_id:
+            errors["source_project_id"] = "Choose the project to take workers from."
+        else:
+            source = self.projects.get_by_id(source_project_id)
+            if source is None:
+                errors["source_project_id"] = "Source project was not found."
+
+        if not target_project_id:
+            errors["target_project_id"] = "Choose the project to move workers to."
+        else:
+            target = self.projects.get_by_id(target_project_id)
+            if target is None:
+                errors["target_project_id"] = "Target project was not found."
+
+        if source is not None and target is not None and source.id == target.id:
+            errors["target_project_id"] = "Target project must be different from the source."
+
+        selected_ids = self.parse_worker_ids(worker_ids)
+        if len(selected_ids) == 0:
+            errors["worker_ids"] = "Select at least one worker."
+
+        if errors:
+            return 0, errors
+
+        workers = self.workers.list_by_ids(selected_ids)
+        moved = 0
+        for worker in workers:
+            if worker.project_id != source.id:
+                continue
+            old_project_id = worker.project_id
+            self.workers.move_to_project(worker, target)
+            self.assignments.delete_for_worker_in_project(worker.id, old_project_id)
+            moved = moved + 1
+
+        if moved == 0:
+            errors["worker_ids"] = "Selected workers were not found in the source project."
+            return 0, errors
+
+        return moved, {}
+
+    def parse_worker_ids(self, worker_ids):
+        selected_ids = []
+        if not worker_ids:
+            return selected_ids
+        for raw_id in worker_ids:
+            try:
+                worker_id = int(raw_id)
+            except (TypeError, ValueError):
+                continue
+            if worker_id not in selected_ids:
+                selected_ids.append(worker_id)
+        return selected_ids
 
     def delete_worker(self, worker):
         self.workers.delete(worker)

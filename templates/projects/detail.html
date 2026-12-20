@@ -72,7 +72,10 @@
 
   <div class="toolbar">
     <h2 class="section-title">{% include "partials/icon.html" with name="i-users" class="icon-title" %} Workers in this project</h2>
-    <a class="btn btn-primary" href="{% url 'worker_create' %}?project={{ project.id }}">{% include "partials/icon.html" with name="i-plus" %} Add worker</a>
+    <div class="toolbar-actions">
+      <a class="btn" href="{% url 'worker_transfer' %}?from={{ project.id }}">Transfer workers</a>
+      <a class="btn btn-primary" href="{% url 'worker_create' %}?project={{ project.id }}">{% include "partials/icon.html" with name="i-plus" %} Add worker</a>
+    </div>
   </div>
   <div class="panel">
     <a class="panel-link" href="{% url 'worker_list' %}?project={{ project.id }}">View workers for this project ({{ worker_count }})</a>

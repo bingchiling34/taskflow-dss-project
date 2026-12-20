@@ -22,6 +22,18 @@ class WorkerRepository:
             .first()
         )
 
+    def list_by_ids(self, worker_ids):
+        return list(
+            Worker.objects.filter(pk__in=worker_ids)
+            .select_related("project")
+            .all()
+        )
+
+    def move_to_project(self, worker, project):
+        worker.project = project
+        worker.save()
+        return worker
+
     def create(self, project, name, skills, capacity_hours):
         return Worker.objects.create(
             project=project,

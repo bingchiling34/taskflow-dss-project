@@ -27,4 +27,5 @@ from .worker_controller import (
     worker_detail,
     worker_edit,
     worker_list,
+    worker_transfer,
 )

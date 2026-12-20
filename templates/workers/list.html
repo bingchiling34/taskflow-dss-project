@@ -13,7 +13,10 @@
         Team members available for task allocation.
       {% endif %}
     </p>
-    <a class="btn btn-primary" href="{% url 'worker_create' %}{% if selected_project %}?project={{ selected_project.id }}{% endif %}">{% include "partials/icon.html" with name="i-plus" %} New worker</a>
+    <div class="toolbar-actions">
+      <a class="btn" href="{% url 'worker_transfer' %}{% if selected_project %}?from={{ selected_project.id }}{% endif %}">{% include "partials/icon.html" with name="i-shuffle" %} Transfer</a>
+      <a class="btn btn-primary" href="{% url 'worker_create' %}{% if selected_project %}?project={{ selected_project.id }}{% endif %}">{% include "partials/icon.html" with name="i-plus" %} New worker</a>
+    </div>
   </div>
 
   {% include "partials/warnings.html" %}
@@ -59,6 +62,7 @@
             </div>
             <div class="workload-actions">
               <a href="{% url 'worker_edit' row.worker.id %}">Edit</a>
+              <a href="{% url 'worker_transfer' %}?from={{ row.worker.project_id }}">Transfer</a>
             </div>
           </div>
         {% endfor %}

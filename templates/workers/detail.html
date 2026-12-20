@@ -8,6 +8,7 @@
   <div class="toolbar">
     <a class="btn" href="{% url 'worker_list' %}?project={{ worker.project_id }}">Back to workers</a>
     <div class="toolbar-actions">
+      <a class="btn" href="{% url 'worker_transfer' %}?from={{ worker.project_id }}">Transfer</a>
       <a class="btn btn-primary" href="{% url 'worker_edit' worker.id %}">Edit</a>
       <form method="post" action="{% url 'worker_delete' worker.id %}" onsubmit="return confirm('Delete this worker?');">
         {% csrf_token %}

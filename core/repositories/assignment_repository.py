@@ -20,3 +20,9 @@ class AssignmentRepository:
             .select_related("task", "worker")
             .all()
         )
+
+    def delete_for_worker_in_project(self, worker_id, project_id):
+        Assignment.objects.filter(
+            worker_id=worker_id,
+            task__project_id=project_id,
+        ).delete()

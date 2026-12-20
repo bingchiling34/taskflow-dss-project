@@ -155,6 +155,58 @@ def worker_edit(request, worker_id):
     return redirect("worker_detail", worker_id=updated.id)
 
 
+@require_http_methods(["GET", "POST"])
+def worker_transfer(request):
+    service = WorkerService()
+    projects = ProjectService().list_projects()
+    errors = {}
+    form_data = {
+        "target_project_id": "",
+    }
+
+    if request.method == "POST":
+        source_project_id = request.POST.get("source_project_id", "")
+        form_data["target_project_id"] = request.POST.get("target_project_id", "")
+        selected_ids = request.POST.getlist("worker_ids")
+        moved, errors = service.transfer_workers(
+            source_project_id,
+            form_data["target_project_id"],
+            selected_ids,
+        )
+        selected_ids = service.parse_worker_ids(selected_ids)
+        if not errors:
+            if moved == 1:
+                messages.success(request, "1 worker transferred.")
+            else:
+                messages.success(request, str(moved) + " workers transferred.")
+            return redirect(
+                reverse("worker_list") + "?project=" + str(form_data["target_project_id"])
+            )
+    else:
+        source_project_id = request.GET.get("from", "")
+        selected_ids = []
+
+    source_project = None
+    workers = []
+    if source_project_id:
+        source_project = ProjectService().get_project(source_project_id)
+        if source_project is not None:
+            workers = service.list_workers(source_project.id)
+
+    return render(
+        request,
+        "workers/transfer.html",
+        {
+            "projects": projects,
+            "source_project": source_project,
+            "workers": workers,
+            "selected_worker_ids": selected_ids,
+            "form_data": form_data,
+            "errors": errors,
+        },
+    )
+
+
 @require_http_methods(["POST"])
 def worker_delete(request, worker_id):
     worker = get_object_or_404(Worker, pk=worker_id)
